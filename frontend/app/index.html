@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chainify - Proxy Manager</title>
+    <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h1>🔗 Chainify</h1>
+            </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-view="dashboard">
+                    <span class="icon">📊</span>
+                    Dashboard
+                </a>
+                <a href="#" class="nav-item" data-view="nodes">
+                    <span class="icon">🔌</span>
+                    Proxy Nodes
+                </a>
+                <a href="#" class="nav-item" data-view="chains">
+                    <span class="icon">⛓️</span>
+                    Proxy Chains
+                </a>
+                <a href="#" class="nav-item" data-view="tor">
+                    <span class="icon">🧅</span>
+                    Tor Network
+                </a>
+                <a href="#" class="nav-item" data-view="settings">
+                    <span class="icon">⚙️</span>
+                    Settings
+                </a>
+            </nav>
+            <div class="status-panel">
+                <div class="status-item">
+                    <span class="status-label">Mode:</span>
+                    <span id="operation-mode" class="status-value">Direct</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Version:</span>
+                    <span id="app-version" class="status-value">1.0.0</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Dashboard View -->
+            <section id="view-dashboard" class="view active">
+                <header class="view-header">
+                    <h2>Dashboard</h2>
+                    <button id="btn-run-healthcheck" class="btn btn-primary">Run Health Check</button>
+                </header>
+                
+                <div class="dashboard-grid">
+                    <!-- Chain Status Cards -->
+                    <div class="card chain-status-card">
+                        <h3>Active Chains</h3>
+                        <div id="chain-list" class="chain-list"></div>
+                    </div>
+
+                    <!-- Health Summary -->
+                    <div class="card health-summary-card">
+                        <h3>Health Summary</h3>
+                        <div id="health-summary" class="health-summary"></div>
+                    </div>
+
+                    <!-- Quick Stats -->
+                    <div class="card stats-card">
+                        <h3>Quick Stats</h3>
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <span class="stat-value" id="total-nodes">0</span>
+                                <span class="stat-label">Total Nodes</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-value" id="healthy-nodes">0</span>
+                                <span class="stat-label">Healthy</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-value" id="total-chains">0</span>
+                                <span class="stat-label">Chains</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-value" id="tor-status">Off</span>
+                                <span class="stat-label">Tor</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chain Visualization -->
+                    <div class="card visualization-card full-width">
+                        <h3>Chain Visualization</h3>
+                        <div id="chain-visualization" class="chain-visualization">
+                            <div class="chain-placeholder">
+                                <p>No active chains configured</p>
+                                <p class="hint">Add proxy nodes and create chains to see visualization</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Nodes View -->
+            <section id="view-nodes" class="view">
+                <header class="view-header">
+                    <h2>Proxy Nodes</h2>
+                    <button id="btn-add-node" class="btn btn-primary">+ Add Node</button>
+                </header>
+                
+                <div class="nodes-table-container">
+                    <table class="nodes-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Protocol</th>
+                                <th>Host:Port</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="nodes-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Chains View -->
+            <section id="view-chains" class="view">
+                <header class="view-header">
+                    <h2>Proxy Chains</h2>
+                    <button id="btn-add-chain" class="btn btn-primary">+ Create Chain</button>
+                </header>
+                
+                <div id="chains-list" class="chains-list"></div>
+            </section>
+
+            <!-- Tor View -->
+            <section id="view-tor" class="view">
+                <header class="view-header">
+                    <h2>Tor Network</h2>
+                    <div class="tor-controls">
+                        <button id="btn-start-tor" class="btn btn-success">Start Tor</button>
+                        <button id="btn-stop-tor" class="btn btn-danger">Stop Tor</button>
+                        <button id="btn-new-identity" class="btn btn-secondary">New Identity</button>
+                    </div>
+                </header>
+                
+                <div class="tor-status-container">
+                    <div class="card">
+                        <h3>Tor Status</h3>
+                        <div id="tor-status-details" class="tor-status-details">
+                            <p>Tor is not running</p>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <h3>Circuit Information</h3>
+                        <div id="tor-circuits" class="tor-circuits">
+                            <p>No circuit information available</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings View -->
+            <section id="view-settings" class="view">
+                <header class="view-header">
+                    <h2>Settings</h2>
+                </header>
+                
+                <div class="settings-container">
+                    <div class="card">
+                        <h3>Operation Mode</h3>
+                        <div class="setting-group">
+                            <label class="radio-group">
+                                <input type="radio" name="operation-mode" value="direct" checked>
+                                <span>Direct</span>
+                            </label>
+                            <label class="radio-group">
+                                <input type="radio" name="operation-mode" value="system">
+                                <span>System Proxy</span>
+                            </label>
+                            <label class="radio-group">
+                                <input type="radio" name="operation-mode" value="vpn">
+                                <span>VPN Mode</span>
+                            </label>
+                            <label class="radio-group">
+                                <input type="radio" name="operation-mode" value="proxy">
+                                <span>Proxy Mode (Local Server)</span>
+                            </label>
+                        </div>
+                        <div class="mode-actions" style="margin-top: 15px;">
+                            <button id="btn-enable-system-proxy" class="btn btn-success">Enable System Proxy</button>
+                            <button id="btn-disable-system-proxy" class="btn btn-danger">Disable System Proxy</button>
+                            <button id="btn-start-vpn" class="btn btn-primary">Start VPN Mode</button>
+                            <button id="btn-stop-vpn" class="btn btn-secondary">Stop VPN Mode</button>
+                            <button id="btn-start-proxy-mode" class="btn btn-primary">Start Proxy Mode</button>
+                            <button id="btn-stop-proxy-mode" class="btn btn-secondary">Stop Proxy Mode</button>
+                        </div>
+                        <div id="active-modes-status" class="status-panel" style="margin-top: 15px;"></div>
+                    </div>
+
+                    <div class="card">
+                        <h3>System Proxy Settings</h3>
+                        <div class="setting-group">
+                            <label>
+                                Proxy Host
+                                <input type="text" id="system-proxy-host" value="127.0.0.1">
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label>
+                                Proxy Port
+                                <input type="number" id="system-proxy-port" value="8080">
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label>
+                                <input type="checkbox" id="system-proxy-https" checked>
+                                Use HTTPS
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label>
+                                Bypass List (comma-separated)
+                                <input type="text" id="system-proxy-bypass" value="localhost,127.0.0.1,::1">
+                            </label>
+                        </div>
+                        <button id="btn-update-system-proxy" class="btn btn-primary">Update System Proxy</button>
+                    </div>
+
+                    <div class="card">
+                        <h3>VPN Settings</h3>
+                        <div class="setting-group">
+                            <label>
+                                Device Name
+                                <input type="text" id="vpn-device-name" value="chainify0">
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label>
+                                IP Address
+                                <input type="text" id="vpn-ip-address" value="10.0.0.1">
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label>
+                                Netmask
+                                <input type="text" id="vpn-netmask" value="255.255.255.0">
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label>
+                                DNS Servers (comma-separated)
+                                <input type="text" id="vpn-dns" value="8.8.8.8,8.8.4.4">
+                            </label>
+                        </div>
+                        <div id="vpn-status-panel" class="status-panel" style="margin-top: 10px;"></div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Health Check Settings</h3>
+                        <div class="setting-group">
+                            <label>
+                                <input type="checkbox" id="health-check-enabled" checked>
+                                Enable automatic health checks
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label>
+                                Check Interval (seconds)
+                                <input type="number" id="health-check-interval" value="60" min="10">
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label>
+                                <input type="checkbox" id="bypass-on-failure" checked>
+                                Bypass failed nodes automatically
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Tor Configuration</h3>
+                        <div class="setting-group">
+                            <label>
+                                SOCKS Port
+                                <input type="number" id="tor-socks-port" value="9050">
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <label>
+                                Control Port
+                                <input type="number" id="tor-control-port" value="9051">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Individual Proxy Usage</h3>
+                        <p class="hint">Use any proxy node individually without creating a chain</p>
+                        <div id="individual-proxy-list" class="individual-proxy-list"></div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Configuration</h3>
+                        <div class="setting-group">
+                            <button id="btn-save-config" class="btn btn-primary">Save Configuration</button>
+                            <button id="btn-reload-config" class="btn btn-secondary">Reload Configuration</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal for adding/editing nodes -->
+    <div id="node-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="node-modal-title">Add Proxy Node</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="node-form">
+                <input type="hidden" id="node-id">
+                <div class="form-group">
+                    <label for="node-name">Name</label>
+                    <input type="text" id="node-name" required>
+                </div>
+                <div class="form-group">
+                    <label for="node-protocol">Protocol</label>
+                    <select id="node-protocol" required>
+                        <option value="http">HTTP</option>
+                        <option value="https">HTTPS</option>
+                        <option value="socks4">SOCKS4</option>
+                        <option value="socks5">SOCKS5</option>
+                        <option value="vless">VLESS</option>
+                        <option value="vmess">VMess</option>
+                        <option value="reality">Reality</option>
+                        <option value="trojan">Trojan</option>
+                        <option value="tor">Tor</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="node-host">Host</label>
+                    <input type="text" id="node-host" required>
+                </div>
+                <div class="form-group">
+                    <label for="node-port">Port</label>
+                    <input type="number" id="node-port" required>
+                </div>
+                <div class="form-group">
+                    <label for="node-username">Username (optional)</label>
+                    <input type="text" id="node-username">
+                </div>
+                <div class="form-group">
+                    <label for="node-password">Password (optional)</label>
+                    <input type="password" id="node-password">
+                </div>
+                <div class="form-group">
+                    <label for="node-uuid">UUID (for VLESS/VMess)</label>
+                    <input type="text" id="node-uuid">
+                </div>
+                <div class="form-group">
+                    <label for="node-sni">SNI (optional)</label>
+                    <input type="text" id="node-sni">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <button type="button" class="btn btn-secondary modal-close">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="./app.js"></script>
+</body>
+</html>
