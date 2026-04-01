@@ -1,20 +1,29 @@
 # Chainify - Proxy Manager
 
+> **Status:** Alpha/Beta — некоторые функции находятся в разработке
+
 A comprehensive proxy manager application written in Go that supports multiple protocols including Tor, SOCKS4, SOCKS5, HTTP, HTTPS, VLESS, VMess, Reality, Trojan, and others. Built with Wails framework for a modern GUI experience.
 
 ## Features
 
-- **Multiple Protocol Support**: Tor, SOCKS4, SOCKS5, HTTP, HTTPS, VLESS, VMess, Reality, Trojan
+### ✅ Fully Implemented
+- **Multiple Protocol Support**: Tor, SOCKS4, SOCKS5, HTTP, HTTPS
 - **Proxy Chain Management**: Create chains where requests pass through multiple proxies sequentially
 - **Automatic Failover**: If any proxy in the chain becomes unreachable, the system automatically bypasses it
 - **Health Checking**: Continuous or periodic testing of proxies for connectivity and reliability
-- **Tor Integration**: Seamlessly incorporate Tor nodes into proxy chains
-- **Dark Green Theme GUI**: Modern interface built with Wails framework
-- **Flexible Configuration**: JSON-based configuration for nodes, chains, and global settings
+- **Tor Integration**: Seamlessly incorporate Tor nodes into proxy chains with identity rotation
 - **System Proxy Mode**: Set Chainify as your system-wide proxy on Windows, macOS, and Linux
-- **VPN Mode**: Full tunnel mode routing all traffic through configured proxy chains
-- **Proxy Mode**: Act as a standalone proxy server accepting connections from other applications
-- **Individual Proxy Usage**: Use any single proxy node independently without creating chains
+- **Flexible Configuration**: JSON-based configuration for nodes, chains, and global settings
+
+### ⚠️ Partially Implemented / In Development
+- **VLESS, VMess, Reality, Trojan**: Protocol structures exist but full connection logic requires additional libraries
+- **VPN Mode (Full Tunnel)**: TUN/TAP interface creation works, but packet routing through upstream proxy needs completion
+- **Proxy Mode (Standalone Server)**: Basic HTTP proxy server implemented, full CONNECT method support in progress
+
+### 🔜 Planned
+- Advanced logging with configurable levels
+- Traffic statistics and monitoring
+- Proxy import/export from standard formats (sing-box, Clash)
 
 ## Project Structure
 
@@ -25,20 +34,20 @@ chainify/
 ├── config.json             # Configuration file (generated on first run)
 ├── internal/
 │   ├── config/
-│   │   └── config.go       # Configuration management
+│   │   └── config.go       # Configuration management (Node, ChainConfig, GlobalConfig)
 │   ├── proxy/
-│   │   └── proxy.go        # Proxy protocol implementations + StandaloneServer
+│   │   └── proxy.go        # Proxy protocol implementations (HTTP, SOCKS4/5, VLESS, VMess, Trojan, Reality)
 │   ├── chain/
-│   │   └── chain.go        # Proxy chain logic with failover
+│   │   └── chain.go        # Proxy chain logic with automatic failover and bypass
 │   ├── healthcheck/
-│   │   └── healthcheck.go  # Health checking system
+│   │   └── healthcheck.go  # Health checking system with latency monitoring
 │   ├── tor/
-│   │   └── tor.go          # Tor daemon integration
+│   │   └── tor.go          # Tor daemon integration (start/stop, new identity, circuit info)
 │   ├── vpn/
-│   │   └── vpn.go          # VPN mode implementation (TUN/TAP)
+│   │   └── vpn.go          # VPN mode implementation (TUN/TAP interface, routing) [In Development]
 │   └── systemproxy/
-│       ├── systemproxy.go  # System proxy manager (cross-platform)
-│       └── system_proxy.go # Additional system proxy utilities
+│   │   ├── systemproxy.go  # System proxy manager (cross-platform: Windows/macOS/Linux)
+│   │   └── system_proxy.go # Additional system proxy utilities
 ├── frontend/
 │   ├── app/
 │   │   └── index.html      # Main HTML template
@@ -47,7 +56,7 @@ chainify/
 │   └── js/
 │       └── app.js          # Frontend JavaScript logic
 └── cmd/
-    └── app.go              # App struct with backend methods
+    └── app.go              # App struct with backend methods (Wails bindings)
 ```
 
 ## Installation
@@ -108,6 +117,11 @@ The configuration file is automatically created on first run. You can edit it to
       "socks_port": 9050,
       "use_bridges": false,
       "country_code": ""
+    },
+    "logging": {
+      "level": "info",
+      "format": "json",
+      "file": "chainify.log"
     }
   },
   "nodes": [],
@@ -115,6 +129,47 @@ The configuration file is automatically created on first run. You can edit it to
   "version": "1.0.0"
 }
 ```
+
+### Configuration Fields Reference
+
+#### Global Settings (`global` object)
+| Field | Type | Description | Default |
+|-------|------|-------------|---------|
+| `operation_mode` | string | Operation mode: `direct`, `system`, `vpn` | `"direct"` |
+| `system_proxy.host` | string | Listen address for proxy mode | `"127.0.0.1"` |
+| `system_proxy.port` | int | Listen port for proxy mode | `8080` |
+| `health_check.enabled` | bool | Enable periodic health checks | `true` |
+| `health_check.interval_secs` | int | Check interval in seconds | `60` |
+| `health_check.timeout_secs` | int | Connection timeout | `10` |
+| `health_check.max_retries` | int | Max retries before marking unhealthy | `3` |
+| `health_check.bypass_on_failure` | bool | Auto-bypass failed nodes in chain | `true` |
+| `tor_config.data_dir` | string | Tor data directory | `"./tor_data"` |
+| `tor_config.control_port` | int | Tor control port | `9051` |
+| `tor_config.socks_port` | int | Tor SOCKS port | `9050` |
+| `tor_config.use_bridges` | bool | Use Tor bridges | `false` |
+| `tor_config.country_code` | string | Exit node country code (e.g., "US") | `""` |
+
+#### Node Configuration (`nodes` array)
+Each node requires:
+- `id` (string): Unique identifier (UUID recommended)
+- `name` (string): Display name
+- `protocol` (string): One of: `tor`, `socks4`, `socks5`, `http`, `https`, `vless`, `vmess`, `reality`, `trojan`
+- `host` (string): Server hostname or IP
+- `port` (int): Server port
+- `enabled` (bool): Whether the node is active
+
+Optional fields depending on protocol:
+- `username` (string): For HTTP/SOCKS5 authentication
+- `password` (string): For HTTP/SOCKS5/Trojan authentication
+- `uuid` (string): For VLESS/VMess protocols
+- `path` (string): For Reality/VMess path configuration
+- `sni` (string): Server Name Indication for TLS
+
+#### Chain Configuration (`chains` array)
+- `id` (string): Unique chain identifier
+- `name` (string): Display name
+- `node_ids` (array): Ordered list of node IDs to traverse
+- `enabled` (bool): Whether the chain is active
 
 ### Adding Proxy Nodes
 
